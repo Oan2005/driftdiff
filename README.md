@@ -3,8 +3,10 @@
 **Point it at two versions of a dataset and see what changed.** Schema, nulls, categories and distribution drift — in one command, on your own machine, no sign-up.
 
 ```bash
-driftdiff compare old.csv new.csv --key id
+driftdiff compare old.csv new.csv --key id -o report.html --open
 ```
+
+You get **one self-contained HTML file** (charts are inline SVG, no internet or JS libraries needed: email it, attach it to a ticket, open it offline), a plain-English summary in the terminal, and in a notebook the same report renders inline.
 
 ```
 3 columns show major drift (signup_date, region, price). 1 column shows moderate
@@ -41,8 +43,9 @@ pytest
 ```bash
 driftdiff compare OLD NEW [options]
 
-  -o, --out PATH            write the report to a file
-  -f, --format text|json    output format (default text)
+  -o, --out PATH            write the report (.html / .json picks the format)
+  -f, --format text|html|json
+      --open                open the HTML report in your browser
   -k, --key COLUMN          join key for row-level diffs
   -t, --threshold FLOAT     PSI that counts as drift (default 0.1)
       --ignore a,b          columns to skip
@@ -62,11 +65,14 @@ result.has_drift        # bool, for pipeline assertions
 result.summary()        # dict of what changed
 result.summary_text()   # plain-English paragraph
 result.to_json("report.json")
+result.to_html("report.html")
+
+result                  # last line of a Jupyter / VS Code notebook cell: full report inline
 ```
 
 ## Roadmap
 
-- [ ] HTML report (single portable file, charts per column)
+- [x] HTML report (single portable file, charts per column, inline in notebooks)
 - [ ] Publish to PyPI
 - [ ] LLM-written explanation of the changes
 - [ ] Scheduled checks and alerts (hosted)

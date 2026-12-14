@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import html
 import json
 import math
 from dataclasses import asdict, dataclass, field
@@ -47,6 +48,8 @@ class CompareResult:
     threshold: float = 0.1
     sampled: bool = False
     warnings: list[str] = field(default_factory=list)
+    old_label: str = "old"
+    new_label: str = "new"
 
     # ---- quick answers -------------------------------------------------
     @property
@@ -160,6 +163,26 @@ class CompareResult:
         if path is not None:
             Path(path).write_text(text, encoding="utf-8")
         return text
+
+    def to_html(self, path: str | Path | None = None) -> str:
+        """Self-contained HTML report (inline SVG charts, no external files)."""
+        from driftdiff.report import render_html
+
+        text = render_html(self)
+        if path is not None:
+            Path(path).write_text(text, encoding="utf-8")
+        return text
+
+    def _repr_html_(self) -> str:
+        """Show the full report inline in Jupyter / VS Code notebooks.
+
+        Wrapped in an iframe so the report's styles and script can't clash with the notebook.
+        """
+        srcdoc = html.escape(self.to_html(), quote=True)
+        return (
+            f'<iframe srcdoc="{srcdoc}" style="width:100%;height:760px;border:0;border-radius:8px" '
+            'title="driftdiff report"></iframe>'
+        )
 
     def __repr__(self) -> str:
         return (

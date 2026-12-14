@@ -184,3 +184,38 @@ def test_cli_bad_key_exits_2(sample_csvs):
     old, new = sample_csvs
     res = CliRunner().invoke(app, ["compare", str(old), str(new), "--key", "nope"])
     assert res.exit_code == 2
+
+
+# ---- HTML report -----------------------------------------------------------
+
+
+def test_html_report_is_self_contained(sample_result, tmp_path):
+    out = tmp_path / "report.html"
+    text = sample_result.to_html(out)
+    assert out.read_text(encoding="utf-8") == text
+    assert text.startswith("<!DOCTYPE html>")
+    assert "http://" not in text and "https://" not in text  # works offline
+    assert text.count('<svg class="chart"') == 6  # every tested column has a chart
+    assert "MEA" in text and "LATAM" in text
+
+
+def test_html_escapes_untrusted_names():
+    old = pd.DataFrame({"<b>x</b>": ["<script>alert(1)</script>"] * 10})
+    new = pd.DataFrame({"<b>x</b>": ["safe"] * 10})
+    text = compare(old, new).to_html()
+    assert "<script>alert(1)</script>" not in text
+    assert "<b>x</b>" not in text
+
+
+def test_notebook_display_uses_isolated_iframe(sample_result):
+    shown = sample_result._repr_html_()
+    assert shown.startswith("<iframe srcdoc=")
+    assert "<script>" not in shown  # report is escaped inside srcdoc
+
+
+def test_cli_html_from_out_suffix(sample_csvs, tmp_path):
+    old, new = sample_csvs
+    out = tmp_path / "r.html"
+    res = CliRunner().invoke(app, ["compare", str(old), str(new), "-o", str(out), "--no-fail-on-drift"])
+    assert res.exit_code == 0, res.output
+    assert out.read_text(encoding="utf-8").startswith("<!DOCTYPE html>")

@@ -35,6 +35,7 @@ class ColumnDrift:
     n_missing_categories: int = 0
     stats_old: dict = field(default_factory=dict)
     stats_new: dict = field(default_factory=dict)
+    dist: dict = field(default_factory=dict)  # chart data for reports
     note: str = ""
 
 
@@ -130,6 +131,7 @@ def column_drift(old: pd.Series, new: pd.Series, name: str, bins: int = 10) -> C
     describe = _datetime_stats if k_old == "datetime" else _numeric_stats
     result.stats_old = describe(ov)
     result.stats_new = describe(nv)
+    result.dist = numeric_dist(ov, nv, is_datetime=k_old == "datetime")
     result.severity = severity(result.psi)
     return result
 
@@ -146,8 +148,66 @@ def _categorical(o: pd.Series, n: pd.Series, result: ColumnDrift) -> ColumnDrift
     result.missing_categories = [str(c) for c in gone_cats[:MAX_LISTED_CATEGORIES]]
     result.stats_old = {"count": int(o.size), "unique": int(o_counts.size), "top": str(o_counts.index[0])}
     result.stats_new = {"count": int(n.size), "unique": int(n_counts.size), "top": str(n_counts.index[0])}
+    result.dist = category_dist(o, n)
     result.severity = severity(result.psi)
     return result
+
+
+HIST_BINS = 20
+MAX_CHART_CATEGORIES = 12
+
+
+def category_dist(o: pd.Series, n: pd.Series) -> dict:
+    """Share of rows per category, old vs new; the long tail folds into 'Other'."""
+    po, pn = o.value_counts(normalize=True), n.value_counts(normalize=True)
+    combined = po.add(pn, fill_value=0).sort_values(ascending=False)
+    labels = [str(c) for c in combined.index[:MAX_CHART_CATEGORIES]]
+    old = [float(po.get(c, 0.0)) for c in combined.index[:MAX_CHART_CATEGORIES]]
+    new = [float(pn.get(c, 0.0)) for c in combined.index[:MAX_CHART_CATEGORIES]]
+    if len(combined) > MAX_CHART_CATEGORIES:
+        labels.append(f"Other ({len(combined) - MAX_CHART_CATEGORIES})")
+        old.append(max(0.0, 1.0 - sum(old)))
+        new.append(max(0.0, 1.0 - sum(new)))
+    return {"type": "bars", "labels": labels, "old": old, "new": new}
+
+
+def numeric_dist(ov: np.ndarray, nv: np.ndarray, is_datetime: bool = False) -> dict:
+    """Histogram on shared bins (share of rows per bin), old vs new.
+
+    Bins span the 0.5th-99.5th percentiles of both sides; values outside are
+    counted in the first or last bin so the shape stays readable.
+    """
+    both = np.concatenate([ov, nv])
+    distinct = np.unique(both)
+    if distinct.size <= MAX_CHART_CATEGORIES and not is_datetime:
+        labels = [_fmt_num(v) for v in distinct]
+        old = [float(np.mean(ov == v)) for v in distinct]
+        new = [float(np.mean(nv == v)) for v in distinct]
+        return {"type": "bars", "labels": labels, "old": old, "new": new}
+
+    lo, hi = float(both.min()), float(both.max())
+    if lo == hi:
+        return {}
+    # Long tails would squash the chart into one or two bins: trim them to the
+    # 0.5-99.5th percentiles when the full range is far wider than that core.
+    p_lo, p_hi = (float(x) for x in np.percentile(both, [0.5, 99.5]))
+    if p_hi > p_lo and (hi - lo) > 3 * (p_hi - p_lo):
+        lo, hi = p_lo, p_hi
+    edges = np.linspace(lo, hi, HIST_BINS + 1)
+    old = np.histogram(np.clip(ov, lo, hi), bins=edges)[0] / ov.size
+    new = np.histogram(np.clip(nv, lo, hi), bins=edges)[0] / nv.size
+    return {
+        "type": "hist",
+        "edges": [float(e) for e in edges],
+        "old": [float(x) for x in old],
+        "new": [float(x) for x in new],
+        "datetime": is_datetime,
+        "clipped": bool((both < lo).any() or (both > hi).any()),
+    }
+
+
+def _fmt_num(v: float) -> str:
+    return str(int(v)) if float(v).is_integer() else f"{v:.4g}"
 
 
 def _looks_like_identifier(o: pd.Series, n: pd.Series, kind: str) -> bool:
@@ -187,7 +247,8 @@ def _numeric_stats(v: np.ndarray) -> dict:
 
 def _datetime_stats(v: np.ndarray) -> dict:
     def iso(x: float) -> str:
-        return pd.Timestamp(x, unit="s").isoformat()
+        ts = pd.Timestamp(x, unit="s")
+        return ts.strftime("%Y-%m-%d") if ts == ts.normalize() else ts.strftime("%Y-%m-%d %H:%M")
 
     return {
         "count": int(v.size),

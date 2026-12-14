@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from pathlib import Path
 from typing import Iterable
 
 import pandas as pd
@@ -77,7 +78,13 @@ def compare(
         threshold=threshold,
         sampled=sampled,
         warnings=warnings,
+        old_label=_label(old, "old"),
+        new_label=_label(new, "new"),
     )
+
+
+def _label(src: Source, fallback: str) -> str:
+    return fallback if isinstance(src, pd.DataFrame) else Path(src).name
 
 
 def _null_pct(s: pd.Series) -> float:

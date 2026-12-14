@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import webbrowser
 from enum import Enum
 from pathlib import Path
 from typing import Optional
@@ -23,6 +24,7 @@ SEVERITY_STYLE = {"major": "bold red", "moderate": "yellow", "stable": "green", 
 class OutputFormat(str, Enum):
     text = "text"
     json = "json"
+    html = "html"
 
 
 @app.callback()
@@ -40,8 +42,13 @@ def version() -> None:
 def compare_cmd(
     old: Path = typer.Argument(..., exists=True, dir_okay=False, help="Old dataset (CSV, TSV or Parquet)."),
     new: Path = typer.Argument(..., exists=True, dir_okay=False, help="New dataset (CSV, TSV or Parquet)."),
-    out: Optional[Path] = typer.Option(None, "--out", "-o", help="Write the report to this file."),
-    fmt: OutputFormat = typer.Option(OutputFormat.text, "--format", "-f", help="text or json."),
+    out: Optional[Path] = typer.Option(
+        None, "--out", "-o", help="Write the report to this file (.html or .json picks the format)."
+    ),
+    fmt: Optional[OutputFormat] = typer.Option(
+        None, "--format", "-f", help="text, html or json. Default: from --out, else text."
+    ),
+    open_report: bool = typer.Option(False, "--open", help="Open the HTML report in your browser."),
     key: Optional[str] = typer.Option(None, "--key", "-k", help="Join key for row-level diffs."),
     threshold: float = typer.Option(0.1, "--threshold", "-t", help="PSI at or above which a column counts as drifted."),
     ignore: Optional[str] = typer.Option(None, "--ignore", help="Comma-separated columns to skip."),
@@ -58,12 +65,21 @@ def compare_cmd(
         console.print(f"[red]Error:[/red] {exc}")
         raise typer.Exit(code=2)
 
+    fmt = fmt or _format_from_path(out)
+
     if fmt is OutputFormat.json:
         text = result.to_json(out)
         if out is None:
             typer.echo(text)
         else:
             console.print(f"Wrote JSON report to {out}")
+    elif fmt is OutputFormat.html:
+        out = out or Path("driftdiff-report.html")
+        result.to_html(out)
+        console.print(result.summary_text())
+        console.print(f"\nWrote HTML report to [bold]{out}[/bold]")
+        if open_report:
+            webbrowser.open(out.resolve().as_uri())
     else:
         _print_text(result)
         if out is not None:
@@ -71,6 +87,15 @@ def compare_cmd(
 
     if fail_on_drift and result.has_drift:
         raise typer.Exit(code=1)
+
+
+def _format_from_path(out: Optional[Path]) -> OutputFormat:
+    suffix = out.suffix.lower() if out else ""
+    if suffix in {".html", ".htm"}:
+        return OutputFormat.html
+    if suffix == ".json":
+        return OutputFormat.json
+    return OutputFormat.text
 
 
 def _print_text(result) -> None:
