@@ -10,3 +10,6 @@ build/
 .vscode/
 report.html
 report.json
+
+# private planning notes
+brainstorm-chat.md
