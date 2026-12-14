@@ -12,9 +12,19 @@ driftdiff compare old.csv new.csv --key id -o report.html --open
 
 ![driftdiff report overview](docs/report-overview.png)
 
-## Why
+## Why driftdiff
 
-Before every retrain or every new data drop, someone writes the same throwaway notebook cells: `df1.describe()` next to `df2.describe()`, a few null counts, a histogram or two. It's slow, easy to get wrong and never saved. driftdiff runs that whole check in one command and gives you something you can read, share and gate CI on.
+> **driftdiff tells you what changed between your old data and your new data, before it silently breaks your model.**
+
+**What it is.** driftdiff compares two versions of a dataset and tells you what changed: columns added, removed or renamed, type changes, missing values, new or vanished categories, and which columns' distributions shifted, ranked worst-first.
+
+**Who it's for.** Data scientists and data engineers who work with data that keeps arriving in new batches, and analysts who receive recurring data deliveries from a vendor or client.
+
+**When to use it.** Before you retrain a model on fresh data, when a new data delivery lands, after an upstream system changes, or as an automatic check in a pipeline. Anywhere you'd ask *"is this new data still like the old data?"*
+
+**Why it matters.** If the data changes silently (a category disappears, a column fills up with nulls, prices shift), the model gets worse and nobody notices until much later. Today people catch this with throwaway notebook code (`df1.describe()` next to `df2.describe()`, a few null counts, a histogram or two) that they rewrite every project. With driftdiff it's one command: give it the old file and the new file, and you get a report you can read in a minute and share.
+
+**For example:** last month's data had a `LATAM` region; this month it's gone and a new `MEA` region appeared, and 14% of emails are suddenly empty. driftdiff flags all of that in one report. That's exactly what the [sample data](#try-it-on-the-sample-data) shows.
 
 ## What it checks
 
