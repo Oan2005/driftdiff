@@ -216,6 +216,10 @@ def _stats_table(c) -> str:
     )
 
 
+def _slug(name) -> str:
+    return "".join(ch if ch.isalnum() else "-" for ch in str(name)).strip("-").lower() or "column"
+
+
 def _badge(sev: str) -> str:
     icon, text = SEVERITY.get(sev, SEVERITY["n/a"])
     return f'<span class="badge sev-{_e(sev.replace("/", ""))}"><b>{icon}</b>{text}</span>'
@@ -253,7 +257,7 @@ def _column_card(c, nulls, result) -> str:
         body.append(f'<p class="muted small">{_e(c.note)}</p>')
 
     return (
-        f'<details class="col"{open_attr}><summary>'
+        f'<details class="col" id="col-{_e(_slug(c.column))}"{open_attr}><summary>'
         f'{_badge(c.severity)}<span class="name">{_e(c.column)}</span>'
         f'<span class="kind">{_e(c.kind)}</span>'
         f'<span class="psi">{psi}</span><span class="nulls{null_cls}">{null_text}</span>'
