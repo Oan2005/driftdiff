@@ -2,15 +2,16 @@
 
 **What changed between this dataset and the last one?** Point driftdiff at two versions of a dataset and get one readable report: schema changes, null-rate changes, new and vanished categories, and distribution drift ranked worst-first. Runs locally, no config, no sign-up.
 
+[![PyPI](https://img.shields.io/pypi/v/driftdiff.svg)](https://pypi.org/project/driftdiff/)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
-[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](https://github.com/Oan2005/driftdiff/blob/main/LICENSE)
 ![Status: alpha](https://img.shields.io/badge/status-alpha-orange.svg)
 
 ```bash
 driftdiff compare old.csv new.csv --key id -o report.html --open
 ```
 
-![driftdiff report overview](docs/report-overview.png)
+![driftdiff report overview](https://raw.githubusercontent.com/Oan2005/driftdiff/main/docs/report-overview.png)
 
 ## Why driftdiff
 
@@ -24,7 +25,7 @@ driftdiff compare old.csv new.csv --key id -o report.html --open
 
 **Why it matters.** If the data changes silently (a category disappears, a column fills up with nulls, prices shift), the model gets worse and nobody notices until much later. Today people catch this with throwaway notebook code (`df1.describe()` next to `df2.describe()`, a few null counts, a histogram or two) that they rewrite every project. With driftdiff it's one command: give it the old file and the new file, and you get a report you can read in a minute and share.
 
-**For example:** last month's data had a `LATAM` region; this month it's gone and a new `MEA` region appeared, and 14% of emails are suddenly empty. driftdiff flags all of that in one report. That's exactly what the [sample data](#try-it-on-the-sample-data) shows.
+**For example:** last month's data had a `LATAM` region; this month it's gone and a new `MEA` region appeared, and 14% of emails are suddenly empty. driftdiff flags all of that in one report. That's exactly what the [sample data](https://github.com/Oan2005/driftdiff#try-it-on-the-sample-data) shows.
 
 ## What it checks
 
@@ -47,18 +48,16 @@ Each column gets a severity from its PSI (Population Stability Index), the stand
 
 ID-like columns (mostly unique values, like emails or primary keys) are skipped for drift; their null rates are still tracked.
 
-![Per-column charts in the report](docs/report-columns.png)
+![Per-column charts in the report](https://raw.githubusercontent.com/Oan2005/driftdiff/main/docs/report-columns.png)
 
 ## Install
 
 ```bash
-pip install "git+https://github.com/Oan2005/driftdiff.git"
+pip install driftdiff
 
-# Parquet support
-pip install "driftdiff[parquet] @ git+https://github.com/Oan2005/driftdiff.git"
+# with Parquet support
+pip install "driftdiff[parquet]"
 ```
-
-PyPI release coming soon.
 
 ## Three ways to see the results
 
@@ -130,7 +129,7 @@ result.to_json("report.json")
 
 ## Try it on the sample data
 
-The repo ships two sample datasets with known, planted changes (see [`examples/make_samples.py`](examples/make_samples.py)):
+The repo ships two sample datasets with known, planted changes (see [`examples/make_samples.py`](https://github.com/Oan2005/driftdiff/blob/main/examples/make_samples.py)):
 
 ```bash
 git clone https://github.com/Oan2005/driftdiff.git
@@ -144,7 +143,7 @@ pytest
 
 - [x] Schema, missingness, category and distribution drift
 - [x] Self-contained HTML report, inline notebook view, JSON for CI
-- [ ] Publish to PyPI
+- [x] Publish to PyPI
 - [ ] Warn when values like `"NA"` are silently read as missing
 - [ ] LLM-written explanation of what probably caused the changes
 - [ ] Scheduled checks with history and alerts

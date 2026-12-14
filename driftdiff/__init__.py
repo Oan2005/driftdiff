@@ -4,4 +4,4 @@ from driftdiff.compare import compare
 from driftdiff.result import CompareResult
 
 __all__ = ["compare", "CompareResult"]
-__version__ = "0.0.1"
+__version__ = "0.1.0"

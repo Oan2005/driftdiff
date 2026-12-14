@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "driftdiff"
-version = "0.0.1"
+version = "0.1.0"
 description = "Point it at two versions of a dataset and see what changed: schema, nulls, distribution drift, categories."
 readme = "README.md"
 license = "MIT"
@@ -13,8 +13,15 @@ authors = [{ name = "Osama Alshaikh" }]
 keywords = ["data drift", "data quality", "dataset diff", "pandas", "mlops"]
 classifiers = [
     "Programming Language :: Python :: 3",
-    "License :: OSI Approved :: MIT License",
     "Topic :: Scientific/Engineering :: Information Analysis",
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
 ]
 dependencies = [
     "pandas>=2.0",
@@ -27,6 +34,7 @@ dependencies = [
 [project.urls]
 Homepage = "https://github.com/Oan2005/driftdiff"
 Issues = "https://github.com/Oan2005/driftdiff/issues"
+Source = "https://github.com/Oan2005/driftdiff"
 
 [project.optional-dependencies]
 parquet = ["pyarrow>=14"]
@@ -34,6 +42,9 @@ dev = ["pytest>=8"]
 
 [project.scripts]
 driftdiff = "driftdiff.cli:app"
+
+[tool.hatch.build.targets.sdist]
+include = ["driftdiff/", "tests/", "examples/make_samples.py", "README.md", "LICENSE", "pyproject.toml"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["driftdiff"]
